@@ -459,7 +459,7 @@ const { chromium } = require('playwright');
             await page.waitForFunction(() => window.savedAnswers.length === 1);
             await page.evaluate(() => { window.rejectNextSubmission = true; window.beforeSubmitViewer = window.viewer; });
             await page.getByRole('button', { name: 'Kumpulkan Ujian', exact: true }).click();
-            await page.getByRole('heading', { name: 'Pengumpulan Perlu Diperiksa', exact: true }).waitFor();
+            await page.getByRole('heading', { name: 'Jawaban Belum Terkirim', exact: true }).waitFor();
             assert.equal(await page.evaluate(() => window.submissions), 1);
             await page.evaluate(async () => {
                 window.testMedia.streams[0].tracks[0].end();
@@ -468,7 +468,7 @@ const { chromium } = require('playwright');
             });
             assert.equal(await page.getByRole('dialog', { name: 'Bagikan kembali layar', exact: true }).count(), 0,
                 'a frozen submission must not need a fresh screen-sharing session');
-            await page.getByRole('button', { name: 'Periksa dan Kirim Ulang', exact: true }).click();
+            await page.getByRole('button', { name: 'Kirim Ulang', exact: true }).click();
             await page.waitForFunction(() => window.submissions === 2 && window.destination === '/dashboard/siswa/results');
             assert.deepEqual(await page.evaluate(() => window.evidenceServer.answerPayloads), [
                 { q: 'Jawaban akhir terkunci' }, { q: 'Jawaban akhir terkunci' },

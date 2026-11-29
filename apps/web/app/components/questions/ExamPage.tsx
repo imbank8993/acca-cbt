@@ -2264,13 +2264,13 @@ export default function ExamPage() {
                             ? <AlertTriangle className="text-amber-400" size={36} />
                             : <Loader2 className="text-rose-400 animate-spin" size={36} />}
                     </div>
-                    <h1 className="text-2xl font-bold text-white mb-3">Ujian Sedang Diamankan</h1>
+                    <h1 className="text-2xl font-bold text-white mb-3">Ujian Dihentikan</h1>
                     <p className="text-slate-300 mb-6 leading-relaxed">
-                        Batas pelanggaran telah tercapai. Sistem sedang menyimpan jawaban dan menunggu konfirmasi server.
-                        <br/><strong className="text-rose-300">Jangan tutup atau memuat ulang halaman ini.</strong>
+                        Anda telah mencapai batas pelanggaran. Jawaban Anda sedang disimpan.
+                        <br/><strong className="text-rose-300">Jangan tutup atau muat ulang halaman ini.</strong>
                     </p>
                     <div className="text-sm font-medium text-amber-300 bg-amber-500/10 py-3 px-4 rounded-lg border border-amber-500/20">
-                        {isOffline ? 'Koneksi terputus. Proses dilanjutkan otomatis saat jaringan pulih.' : 'Menghubungi server dan memverifikasi status ujian...'}
+                        {isOffline ? 'Koneksi terputus. Proses berlanjut otomatis setelah koneksi pulih.' : 'Sedang menyimpan…'}
                     </div>
                 </div>
             </div>
@@ -2280,10 +2280,10 @@ export default function ExamPage() {
     if (submissionIssue) {
         return <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
             <div className="max-w-md w-full rounded-xl bg-white p-8 border border-amber-200">
-                <h1 className="text-xl font-bold mb-3">Pengumpulan Perlu Diperiksa</h1>
+                <h1 className="text-xl font-bold mb-3">Jawaban Belum Terkirim</h1>
                 <p className="text-sm text-slate-600 mb-4">{submissionIssue}</p>
-                <p className="text-sm text-slate-600 mb-5">Mengirim ulang tidak membuka waktu pengerjaan. Jika ada jawaban lokal yang belum diterima setelah waktu habis, minta proktor membuka pemulihan pada perangkat ini.</p>
-                <button disabled={submitting} onClick={() => void handleSubmitExam()} className="rounded-lg bg-blue-600 px-5 py-3 font-semibold text-white disabled:opacity-50">Periksa dan Kirim Ulang</button>
+                <p className="text-sm text-slate-600 mb-5">Tekan tombol di bawah untuk mengirim ulang. Jika tetap gagal, segera lapor ke pengawas.</p>
+                <button disabled={submitting} onClick={() => void handleSubmitExam()} className="rounded-lg bg-blue-600 px-5 py-3 font-semibold text-white disabled:opacity-50">Kirim Ulang</button>
             </div>
         </div>;
     }
@@ -2292,8 +2292,8 @@ export default function ExamPage() {
         return <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
             <div className="max-w-md w-full rounded-xl bg-white p-8 text-center border border-slate-200">
                 <h1 className="text-xl font-bold mb-3">Salinan Jawaban Tidak Ditemukan</h1>
-                <p className="text-slate-600 mb-4">Browser ini tidak menyimpan salinan jawaban yang hendak dipulihkan. Jawaban yang sudah sampai di server tetap aman, tetapi perubahan terakhir di browser asal belum dapat dikirim dari sini.</p>
-                <p className="text-sm text-slate-600 mb-5">Buka ujian di perangkat, browser, dan profil yang dipakai saat mengerjakan. Jika salinannya tetap tidak ditemukan, hubungi pengawas untuk memeriksa jawaban di server.</p>
+                <p className="text-slate-600 mb-4">Salinan jawaban Anda tidak ada di browser ini. Jawaban yang sudah terkirim tetap aman.</p>
+                <p className="text-sm text-slate-600 mb-5">Buka ujian dari perangkat dan browser yang Anda pakai saat mengerjakan. Jika tetap tidak ditemukan, lapor ke pengawas.</p>
                 <button type="button" onClick={() => window.location.reload()} className="rounded-lg bg-blue-600 px-6 py-3 font-semibold text-white">Periksa Salinan Lagi</button>
             </div>
         </div>;
@@ -2312,21 +2312,21 @@ export default function ExamPage() {
                     <h1 className="text-2xl font-bold text-white mb-3">
                         {recoverySummary?.kind === 'submit' || attempt?.metadata?.recovery_submit_only === true
                             ? 'Mengirim Jawaban'
-                            : frozenSnapshotRef.current ? 'Waktu Habis — Mengirim Jawaban' : 'Memastikan Jawaban Terkirim'}
+                            : frozenSnapshotRef.current ? 'Waktu Habis' : 'Mengirim Jawaban'}
                     </h1>
                     <p className="text-slate-300 mb-6 text-base leading-relaxed">
                         {recoverySummary?.kind === 'submit' || attempt?.metadata?.recovery_submit_only === true
-                            ? 'Jawaban yang tersimpan di perangkat ini sedang dikirim ke server. Jawaban tidak dapat diubah.'
-                            : 'Jawaban Anda tersimpan di perangkat ini. Sistem sedang memastikan semuanya sudah diterima server dan mencoba lagi otomatis bila koneksi terputus.'}
-                        <br/><strong>Biarkan halaman ini terbuka; layar berganti sendiri setelah selesai.</strong>
+                            ? 'Jawaban Anda sedang dikirim dan tidak dapat diubah lagi.'
+                            : 'Jawaban Anda sedang dikirim. Jika koneksi terputus, pengiriman diulang otomatis.'}
+                        <br/><strong>Jangan tutup halaman ini.</strong>
                     </p>
                     <div className="flex items-center justify-center gap-2 text-sm font-medium text-blue-200 bg-blue-500/10 py-3 rounded-lg border border-blue-400/20">
                         <RefreshCw size={16} className="animate-spin" />
-                        {isOffline ? 'Menunggu koneksi, lalu dikirim otomatis…' : 'Mengirim dan memeriksa…'}
+                        {isOffline ? 'Menunggu koneksi internet…' : 'Sedang mengirim…'}
                     </div>
                     {recoverySummary && (
                         <p className="mt-4 text-sm text-slate-300">
-                            Batas pengiriman pukul {formatSchoolClock(recoverySummary.until, schoolTimeZone, schoolZoneLabel)}.
+                            Batas pengiriman: pukul {formatSchoolClock(recoverySummary.until, schoolTimeZone, schoolZoneLabel)}.
                         </p>
                     )}
                     {storageWarning && <p className="mt-4 text-sm text-amber-300">{storageWarning}</p>}
