@@ -56,7 +56,7 @@ test('extend marks the attempt so the student sees "Waktu ditambah", and screens
     assert.doesNotMatch(page, /\$\{localCount\} jawaban tersimpan di perangkat ini/, 'tidak menyebut semua jawaban lokal sebagai tertahan');
     // Tanpa salinan lokal, pemulihan kirim-saja tidak menawarkan pengumpulan jawaban server saja.
     assert.match(page, /Salinan Jawaban Tidak Ditemukan/);
-    assert.match(page, /Jawaban yang sudah sampai di server tetap aman/);
+    assert.match(page, /Jawaban yang sudah terkirim tetap aman/);
 });
 
 test('submit-only without a local copy locks the exam screen instead of leaving questions editable', () => {

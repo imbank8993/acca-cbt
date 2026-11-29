@@ -99,7 +99,7 @@ test('the locked recovery screen submits a local copy automatically and shows th
     assert.match(page, /if \(submissionOnly && missingRecoveryCopy\)/);
     assert.match(page, /if \(submissionOnly && missingRecoveryCopy\) return;/);
     assert.doesNotMatch(page, /if \(submissionOnly && !waitingForSyncAndSubmit\)/);
-    assert.match(page, /Batas pengiriman pukul \{formatSchoolClock\(recoverySummary\.until, schoolTimeZone, schoolZoneLabel\)\}/);
+    assert.match(page, /Batas pengiriman: pukul \{formatSchoolClock\(recoverySummary\.until, schoolTimeZone, schoolZoneLabel\)\}/);
 });
 
 function legacyRecovery() {
