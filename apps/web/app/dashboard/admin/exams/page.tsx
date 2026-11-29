@@ -7,8 +7,9 @@ import '@/components/exams/exams-mobile.css';
 import { AssignExamModal } from '@/components/exams/AssignExamModal';
 import { CreateExamModal } from '@/components/exams/CreateExamModal';
 import { DeleteExamModal } from '@/components/exams/DeleteExamModal';
-import { alertDialog, confirmDialog } from '@/lib/confirm-dialog';
+import { alertDialog, confirmDialog, showError } from '@/lib/confirm-dialog';
 import { Spinner } from '@/app/components/ui/Spinner';
+import { GradientStatCard, type GradientTone } from '@/app/components/ui/GradientStatCard';
 import { LIST_PAGE_SIZE, ListPagination } from '@/app/components/ui/list-pagination';
 import { FilterActions, FilterSearch, FilterSelect, FilterToolbar } from '@/app/components/ui/filtertoolbar';
 import { Button } from '@/app/components/ui/button';
@@ -32,29 +33,7 @@ import { formatSchoolDateTime } from '@/lib/school-time';
 import { useSchoolTimeZone } from '@/lib/useSchoolTimeZone';
 import { REFRESH_INTERVAL,useAutoRefresh } from '@/lib/useAutoRefresh';
 import { useMemoryState } from '@/lib/useMemoryState';
-import {
-AlertCircle,
-Archive,
-BookOpen,
-Calendar,
-CheckCircle2,
-ClipboardCheck,
-Clock,
-Edit3,
-Eye,
-EyeOff,
-FileText,
-FolderOpen,
-Globe,
-GlobeLock,
-Loader2,
-Lock,
-Settings,
-Trash2,
-Unlock,
-Users,
-Zap
-} from 'lucide-react';
+import { AlertCircle, Archive, BookOpen, Calendar, CheckCircle2, ClipboardCheck, Clock, Edit3, Eye, EyeOff, FileText, FolderOpen, Globe, GlobeLock, Loader2, Lock, Settings, Trash2, Unlock, Users, Zap, User } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import React,{ useCallback,useEffect,useMemo,useState } from 'react';
 import type { LucideIcon } from 'lucide-react';
@@ -214,7 +193,7 @@ const ExamsPage = () => {
             if (result.success) {
                 await loadData();
             } else {
-                alert(result.error || 'Gagal mengubah status');
+                showError(result.error || 'Gagal mengubah status');
             }
         } finally {
             setPublishingId(null);
@@ -333,12 +312,12 @@ const ExamsPage = () => {
         Math.max(0, listStart + LIST_PAGE_SIZE - filteredPasFolders.length),
     );
 
-    const tabs: { id: TabId; label: string; icon: LucideIcon; color: string }[] = [
-        { id: 'all', label: 'Semua', icon: FolderOpen, color: 'text-slate-500' },
-        { id: 'draft', label: 'Draft', icon: AlertCircle, color: 'text-red-500' },
-        { id: 'active', label: 'Aktif', icon: Zap, color: 'text-emerald-500' },
-        { id: 'finished', label: 'Selesai', icon: CheckCircle2, color: 'text-slate-400' },
-        { id: 'archived', label: 'Arsip', icon: Archive, color: 'text-violet-500' },
+    const tabs: { id: TabId; label: string; icon: LucideIcon; tone: GradientTone }[] = [
+        { id: 'all', label: 'Semua', icon: FolderOpen, tone: 'indigo' },
+        { id: 'draft', label: 'Draft', icon: AlertCircle, tone: 'sunset' },
+        { id: 'active', label: 'Aktif', icon: Zap, tone: 'teal' },
+        { id: 'finished', label: 'Selesai', icon: CheckCircle2, tone: 'sky' },
+        { id: 'archived', label: 'Arsip', icon: Archive, tone: 'violet' },
     ];
 
     const openEdit = (exam: OrganizationExam) => {
@@ -372,7 +351,7 @@ const ExamsPage = () => {
             {timeZoneError && <div role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{timeZoneError}</div>}
 
             {/* Tab Navigation */}
-            <div className="exam-status-tabs flex gap-2 mb-6">
+            <div className="exam-status-tabs mb-6 grid grid-cols-5 gap-2 sm:gap-3" role="group" aria-label="Filter status ujian">
                 {tabs.map(tab => {
                     const Icon = tab.icon;
                     let count = 0;
@@ -383,29 +362,17 @@ const ExamsPage = () => {
                     } else {
                         count = exams.filter(e => getExamTabFilter(e, tab.id)).length;
                     }
-                    const isActive = activeTab === tab.id;
                     return (
-                        <button
+                        <GradientStatCard
                             key={tab.id}
+                            label={tab.label}
+                            value={count}
+                            icon={Icon}
+                            tone={tab.tone}
+                            compact
+                            selected={activeTab === tab.id}
                             onClick={() => setActiveTab(tab.id)}
-                            className={`flex items-center justify-center gap-1.5 sm:gap-2 px-2 sm:px-4 py-2.5 rounded-lg font-medium text-xs sm:text-sm transition-all whitespace-nowrap shrink-0 ${
-                                isActive
-                                    ? 'bg-[#3083FF] text-white shadow-lg'
-                                    : 'bg-white text-slate-600 border border-[#3083FF]/30 hover:border-[#3083FF] hover:bg-[#3083FF]/5'
-                            }`}
-                        >
-                            <Icon size={16} className={isActive ? 'text-white' : tab.color} />
-                            <span>{tab.label}</span>
-                            <span className={`ml-auto lg:ml-0 px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-bold ${
-                                isActive
-                                    ? 'bg-white/20 text-white'
-                                    : tab.id === 'draft'
-                                        ? 'bg-red-50 text-red-600 border border-red-200'
-                                        : 'bg-[#3083FF]/10 text-[#3083FF]'
-                            }`}>
-                                {count}
-                            </span>
-                        </button>
+                        />
                     );
                 })}
             </div>
@@ -606,17 +573,17 @@ const ExamsPage = () => {
                         const canPublish = isAssigned || isPublic;
                         const isArchived = exam.status === 'archived';
                         return (
-                            <div key={exam.id} className={`bg-white border rounded-xl overflow-hidden transition-all hover:shadow-lg ${
+                            <div key={exam.id} className={`bg-white border rounded-xl overflow-hidden transition-all hover:shadow-lg lg:flex lg:items-center ${
                                 exam.is_published
                                     ? 'border-[#3083FF]/30 hover:border-[#3083FF]'
                                     : isArchived
                                         ? 'border-slate-200 hover:border-slate-300'
                                         : 'border-red-200 hover:border-red-300'
                             }`}>
-                                {/* Card Header */}
-                                <div className="p-4 sm:p-5">
+                                {/* Card Header — ringkas: judul + satu baris info */}
+                                <div className="min-w-0 p-3 sm:px-4 sm:py-3 lg:flex-1">
                                     <div className="flex items-start gap-3">
-                                        <div className={`w-10 h-10 sm:w-12 sm:h-12 rounded-lg flex items-center justify-center shrink-0 border ${
+                                        <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 border ${
                                             exam.is_published
                                                 ? 'bg-[#3083FF]/10 text-[#3083FF] border-[#3083FF]/40'
                                                 : isArchived
@@ -624,65 +591,57 @@ const ExamsPage = () => {
                                                     : 'bg-red-50 text-red-600 border border-red-200'
                                         }`}>
                                             {exam.is_published ? (
-                                                <Globe size={18} className="text-[#3083FF]" />
+                                                <Globe size={16} className="text-[#3083FF]" />
                                             ) : isArchived ? (
-                                                <Archive size={18} className="text-slate-500" />
+                                                <Archive size={16} className="text-slate-500" />
                                             ) : (
-                                                <GlobeLock size={18} className="text-red-600" />
+                                                <GlobeLock size={16} className="text-red-600" />
                                             )}
                                         </div>
                                         <div className="min-w-0 flex-1">
-                                            {(!exam.is_published || isArchived) && (
-                                                <div className="flex flex-wrap items-center gap-2 mb-1.5">
-                                                    <span className={`px-2 py-0.5 rounded-lg text-[10px] sm:text-xs font-semibold ${
+                                            <div className="flex min-w-0 items-center gap-2">
+                                                {(!exam.is_published || isArchived) && (
+                                                    <span className={`shrink-0 px-1.5 py-0.5 rounded-md text-[10px] font-semibold ${
                                                         isArchived
                                                             ? 'bg-slate-100 text-slate-600 border border-slate-200'
                                                             : 'bg-red-50 text-red-600 border border-red-200'
                                                     }`}>
                                                         {isArchived ? 'Diarsipkan' : 'Draft'}
                                                     </span>
-                                                </div>
+                                                )}
+                                                <h3 className="min-w-0 truncate font-bold text-slate-800 text-sm sm:text-base leading-tight" title={exam.title}>{exam.title}</h3>
+                                            </div>
+                                            <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
+                                                {exam.creatorName && <span className="flex min-w-0 items-center gap-1" title={'Dibuat oleh ' + exam.creatorName}>
+                                                    <User size={12} className="shrink-0 text-slate-400" aria-label="Pembuat" />
+                                                    <span className="truncate font-medium text-slate-600">{exam.creatorName}</span>
+                                                </span>}
+                                                <span className="min-w-0 max-w-full truncate sm:max-w-[16rem]" title={bank?.title || 'Bank soal dihapus'}>
+                                                    {bank?.title || 'Bank soal dihapus'}
+                                                </span>
+                                                <span className={'shrink-0 whitespace-nowrap' + (!isPublic && !isAssigned ? ' text-red-600' : '')}>
+                                                    {isPublic
+                                                        ? 'Umum • Semua siswa'
+                                                        : isAssigned
+                                                            ? assignment.classCount > 0
+                                                                ? assignment.classCount + ' kelas'
+                                                                : assignment.studentCount + ' siswa'
+                                                            : 'Belum ditugaskan'}
+                                                </span>
+                                                <span className="flex shrink-0 items-center gap-1" title="Durasi">
+                                                    <Clock size={12} className="text-slate-400" aria-hidden="true" />
+                                                    <strong className="font-semibold text-slate-600">{exam.duration_minutes}</strong> mnt
+                                                </span>
+                                                <span className="hidden min-w-0 items-center gap-1 sm:flex" title="Jadwal">
+                                                    <Calendar size={12} className="shrink-0 text-slate-400" aria-hidden="true" />
+                                                    <span className="truncate">{getExamWindow(exam)}</span>
+                                                </span>
+                                            </div>
+                                            {exam.description && (
+                                                <p className="text-xs text-slate-400 mt-1 line-clamp-1">{exam.description}</p>
                                             )}
-                                            <h3 className="font-bold text-slate-800 text-sm sm:text-base leading-tight">{exam.title}</h3>
-                                            <p className="mt-1 text-xs text-slate-500">
-                                                Dibuat oleh <span className="font-semibold text-slate-700">{exam.creatorName || 'Tidak diketahui'}</span>
-                                            </p>
                                         </div>
                                     </div>
-
-                                    {/* Bank soal dan peserta dalam satu baris */}
-                                    <div className="mt-3 flex min-w-0 items-center gap-2 text-xs text-slate-500">
-                                        <span className="min-w-0 truncate" title={bank?.title || 'Bank soal dihapus'}>
-                                            {bank?.title || 'Bank soal dihapus'}
-                                        </span>
-                                        <span aria-hidden="true" className="shrink-0">•</span>
-                                        <span className={'shrink-0 whitespace-nowrap' + (!isPublic && !isAssigned ? ' text-red-600' : '')}>
-                                            {isPublic
-                                                ? 'Umum • Semua siswa'
-                                                : isAssigned
-                                                    ? assignment.classCount > 0
-                                                        ? assignment.classCount + ' kelas'
-                                                        : assignment.studentCount + ' siswa'
-                                                    : 'Belum ditugaskan'}
-                                        </span>
-                                    </div>
-
-                                    {/* Info row */}
-                                    <div className="flex flex-wrap items-center gap-3 sm:gap-4 mt-3 text-xs sm:text-sm text-slate-500">
-                                        <span className="flex items-center gap-1.5">
-                                            <Clock size={12} className="text-slate-400" />
-                                            <strong className="text-slate-600">{exam.duration_minutes}</strong>m
-                                        </span>
-                                        <span className="flex items-center gap-1.5">
-                                            <Calendar size={12} className="text-slate-400" />
-                                            <span className="hidden sm:inline">{getExamWindow(exam)}</span>
-                                            <span className="sm:hidden">Jadwal</span>
-                                        </span>
-                                    </div>
-
-                                    {exam.description && (
-                                        <p className="text-xs text-slate-400 mt-2 line-clamp-2">{exam.description}</p>
-                                    )}
                                 </div>
 
                                 {/* Card Actions */}
@@ -695,8 +654,8 @@ const ExamsPage = () => {
                                     onReview={() => router.push('/dashboard/admin/assignments/' + exam.id)}
                                     onChanged={() => void loadData()}
                                 />
-                                <div className="hidden sm:block">
-                                <div className="exam-card-actions flex flex-wrap gap-2 px-4 pb-4">
+                                <div className="hidden sm:block lg:shrink-0">
+                                <div className="exam-card-actions flex flex-wrap items-center gap-2 px-4 pb-3 lg:flex-nowrap lg:py-3 lg:pl-0">
                                     {(exam.canShare || exam.collaborationPermission) && <CollaborationButton type="exam" resourceId={exam.id} collaboratorCount={exam.collaboratorCount} onChanged={() => void loadData()} />}
                                     {/* Publish Toggle */}
                                     <button
