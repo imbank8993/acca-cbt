@@ -11,7 +11,7 @@ import InlineSelect from '@/components/ui/InlineSelect';
 import type { BankTextItem,DimensionItem,KisiKisiItem,QuestionMetadata,QuestionOptionDraft,QuestionRecord } from '@/lib/api/questions';
 import type { ProctorOrganization } from '@/lib/api/proctor';
 import { uploadToHosting } from '@/lib/uploader';
-import { confirmDialog } from '@/lib/confirm-dialog';
+import { confirmDialog, showError } from '@/lib/confirm-dialog';
 import { AnimatePresence,motion } from 'framer-motion';
 import {
 AlertCircle,
@@ -446,7 +446,7 @@ export default function QuestionEditorModal({
         }
         if (!validateQuestion()) return;
         if (!org) {
-            alert('Sekolah belum dikonfigurasi');
+            showError('Sekolah belum dikonfigurasi');
             return;
         }
         setIsSubmitting(true);
@@ -466,7 +466,7 @@ export default function QuestionEditorModal({
                 await onSaveSuccess();
             }
         } else {
-            alert('Gagal menyimpan soal: ' + result.error);
+            showError(result.error, 'Gagal Menyimpan Soal');
         }
         setIsSubmitting(false);
     };

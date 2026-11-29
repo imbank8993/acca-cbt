@@ -23,6 +23,7 @@ Users
 } from 'lucide-react';
 import { useParams,useRouter } from 'next/navigation';
 import React,{ useCallback,useEffect,useState } from 'react';
+import { showError, showWarning } from '@/lib/confirm-dialog';
 
 export default function AssignmentReviewPage() {
     const params = useParams();
@@ -71,7 +72,7 @@ export default function AssignmentReviewPage() {
         if (!data) return;
         const score = parseFloat(data.score);
         if (isNaN(score) || score < 0 || score > 100) {
-            alert('Nilai harus antara 0 dan 100.');
+            showWarning('Nilai harus antara 0 dan 100.');
             return;
         }
         setSavingAttemptId(submission.attemptId);
@@ -85,7 +86,7 @@ export default function AssignmentReviewPage() {
                     : s
             ));
         } else {
-            alert('Gagal menyimpan nilai: ' + result.error);
+            showError(result.error, 'Gagal Menyimpan Nilai');
         }
         setSavingAttemptId(null);
     };

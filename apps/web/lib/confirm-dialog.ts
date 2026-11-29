@@ -139,3 +139,22 @@ export async function alertDialog({
     },
   });
 }
+
+/*
+ * Pengganti alert() bawaan browser. Tidak menunggu (fire-and-forget), jadi aman
+ * dipakai di tempat alert() lama, termasuk `return showWarning(...)`.
+ * Judul selalu ada agar pesan tidak tampil sebagai kalimat lepas.
+ */
+const DEFAULT_ERROR_TEXT = 'Terjadi kesalahan. Silakan coba lagi.';
+
+export function showError(text?: string | null, title = 'Gagal'): void {
+  void alertDialog({ title, text: text?.trim() || DEFAULT_ERROR_TEXT, variant: 'danger', icon: 'error' });
+}
+
+export function showWarning(text: string, title = 'Periksa Kembali'): void {
+  void alertDialog({ title, text, variant: 'warning' });
+}
+
+export function showSuccess(text: string, title = 'Berhasil'): void {
+  void alertDialog({ title, text, variant: 'success' });
+}

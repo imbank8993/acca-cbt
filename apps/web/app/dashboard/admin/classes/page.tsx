@@ -31,6 +31,7 @@ School,
 Users
 } from 'lucide-react';
 import React,{ useCallback,useEffect,useState } from 'react';
+import { showError, showSuccess, showWarning } from '@/lib/confirm-dialog';
 
 const currentYear = new Date().getFullYear();
 const generateYearOptions = (): string[] => {
@@ -177,7 +178,7 @@ export default function SettingsClassesPage() {
             setClassForm({ name: '', type: 'reguler', schoolYear: classForm.schoolYear });
             await loadData();
         } else {
-            alert(result.error || 'Gagal membuat kelas');
+            showError(result.error || 'Gagal membuat kelas');
         }
         setIsSubmitting(false);
     };
@@ -190,7 +191,7 @@ export default function SettingsClassesPage() {
             setDeleteClassTarget(null);
             await loadData();
         } else {
-            alert(result.error || 'Gagal menghapus kelas');
+            showError(result.error || 'Gagal menghapus kelas');
         }
         setIsSubmitting(false);
     };
@@ -206,7 +207,7 @@ export default function SettingsClassesPage() {
             setClassForm({ name: '', type: 'reguler', schoolYear: classForm.schoolYear });
             await loadData();
         } else {
-            alert(result.error || 'Gagal mengedit kelas');
+            showError(result.error || 'Gagal mengedit kelas');
         }
         setIsSubmitting(false);
     };
@@ -269,7 +270,7 @@ export default function SettingsClassesPage() {
                 schoolYear: String(row['Tahun Ajaran'] || row.schoolYear || '').trim() || undefined
             })).filter(r => r.name);
             if (formattedData.length === 0) {
-                alert('Tidak ada data valid ditemukan dalam file.');
+                showWarning('Tidak ada data valid ditemukan dalam file.');
                 return;
             }
             setIsSubmitting(true);
@@ -278,9 +279,9 @@ export default function SettingsClassesPage() {
             await loadData();
             setIsSubmitting(false);
             if (result.failedCount > 0) {
-                alert(`Impor selesai: ${result.successCount} berhasil, ${result.failedCount} gagal.`);
+                showSuccess(`Impor selesai: ${result.successCount} berhasil, ${result.failedCount} gagal.`, 'Impor Selesai');
             } else {
-                alert(`Berhasil mengimpor ${result.successCount} kelas.`);
+                showSuccess(`Berhasil mengimpor ${result.successCount} kelas.`);
             }
         };
         reader.readAsArrayBuffer(file);

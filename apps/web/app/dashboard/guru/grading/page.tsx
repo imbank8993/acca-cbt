@@ -15,6 +15,7 @@ import { AnimatePresence,motion } from 'framer-motion';
 import { AlertTriangle,BarChart3,Calculator,FileSpreadsheet,Loader2,RefreshCw,Users } from 'lucide-react';
 import { useRouter,useSearchParams } from 'next/navigation';
 import { Suspense,useCallback,useEffect,useState } from 'react';
+import { showWarning } from '@/lib/confirm-dialog';
 
 interface ItemAnalysis {
     id: string;
@@ -136,7 +137,7 @@ function GradingContent() {
     };
 
     const exportResultsToExcel = async () => {
-        if (!attempts || attempts.length === 0) return alert('Tidak ada data untuk diekspor');
+        if (!attempts || attempts.length === 0) return showWarning('Tidak ada data untuk diekspor');
         const XLSX = await import('xlsx');
 
         const dataToExport = attempts.map(a => ({
@@ -157,7 +158,7 @@ function GradingContent() {
     };
 
     const exportAnalysisToExcel = async () => {
-        if (!analysis || analysis.length === 0) return alert('Tidak ada data untuk diekspor');
+        if (!analysis || analysis.length === 0) return showWarning('Tidak ada data untuk diekspor');
         const XLSX = await import('xlsx');
 
         const dataToExport = analysis.map((a, index) => {

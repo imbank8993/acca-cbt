@@ -5,6 +5,7 @@ import { Modal, ModalBody, ModalFooter } from '@/components/ui/modal';
 import { Button } from '@/components/ui/button';
 import { deleteExam, purgeTrialExam } from '@/lib/api/exams';
 import type { OrganizationExam } from '@/lib/api/proctor';
+import { showSuccess } from '@/lib/confirm-dialog';
 
 interface DeleteExamModalProps {
     isOpen: boolean;
@@ -42,7 +43,7 @@ export const DeleteExamModal: React.FC<DeleteExamModalProps> = ({
                     if (confirmation !== null) {
                         const purge = await purgeTrialExam(exam.id, confirmation);
                         if (purge.success) {
-                            alert(`Ujian uji coba dan ${purge.purgedAttempts} pengerjaan berhasil dihapus.`);
+                            showSuccess(`Ujian uji coba dan ${purge.purgedAttempts} pengerjaan berhasil dihapus.`);
                             onClose();
                             await onSuccess();
                         } else {

@@ -30,6 +30,7 @@ import {
 } from '@/lib/api/analytics';
 import { useMemoryState } from '@/lib/useMemoryState';
 import dynamic from 'next/dynamic';
+import { showError } from '@/lib/confirm-dialog';
 
 // Lazy load chart components
 const StatsGrid = dynamic(
@@ -205,7 +206,7 @@ export default function ExamResultsDetailPage() {
 
     } catch (error) {
       console.error('Export error:', error);
-      alert('Gagal mengekspor data. Pastikan ada data hasil ujian.');
+      showError('Gagal mengekspor data. Pastikan ada data hasil ujian.');
     } finally {
       setIsExporting(false);
     }
