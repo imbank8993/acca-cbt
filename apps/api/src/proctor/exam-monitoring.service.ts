@@ -586,7 +586,11 @@ export class ExamMonitoringService {
         }
     }
 
-    async getItemAnalysis(user: AuthUser, examId: string, combineWith: string[] = []) {
+    /**
+     * @param className Bila diisi, hanya peserta kelas itu yang dianalisis (export hasil per kelas
+     *   untuk ujian yang ditugaskan ke beberapa kelas). Analisis butir dihitung ulang untuk kelas itu.
+     */
+    async getItemAnalysis(user: AuthUser, examId: string, combineWith: string[] = [], className?: string) {
         // Ujian folder ASAS/AM lama yang masih terpisah per kelas: satu bank soal,
         // dianalisis bersama agar analisis tidak dipilah per kelas.
         const examIds = [...new Set([examId, ...combineWith.filter(Boolean)])].slice(0, 20);
@@ -655,8 +659,7 @@ export class ExamMonitoringService {
             return !scope || scope.has(attempt.user_id);
         });
         await this.fillMissingIdentityNumbers(attemptList);
-        const attemptIds = attemptList.map((a) => a.id);
-        if (attemptIds.length === 0) return { questions, answers: [], detailed: null, irt, topicAnalysis: buildTopicAnalysis(sorted, [], []) };
+        if (attemptList.length === 0) return { questions, answers: [], detailed: null, irt, topicAnalysis: buildTopicAnalysis(sorted, [], []) };
 
         const assigned = await this.loadAssignedStudents(examId);
         for (const otherId of examIds.slice(1)) {
@@ -665,7 +668,8 @@ export class ExamMonitoringService {
             }
         }
 
-        const participants = attemptList.map((att) => {
+        const wantedClass = className?.trim();
+        const allParticipants = attemptList.map((att) => {
             const profile = Array.isArray(att.profiles) ? att.profiles[0] : att.profiles;
             const className = assigned.classByUser.get(att.user_id) || '-';
             return {
@@ -678,6 +682,12 @@ export class ExamMonitoringService {
                 total_score: att.total_score != null ? Number(att.total_score) : null,
             };
         });
+        // Nama kelas bisa gabungan ("XI A, XI B") bila siswa ditugaskan lewat dua kelas.
+        const participants = wantedClass
+            ? allParticipants.filter(participant => participant.class_name.split(',').map(name => name.trim()).includes(wantedClass))
+            : allParticipants;
+        const attemptIds = participants.map(participant => participant.attempt_id);
+        if (attemptIds.length === 0) return { questions, answers: [], detailed: null, irt, topicAnalysis: buildTopicAnalysis(sorted, [], []) };
 
         const raw: any[] = [];
         for (const ids of chunk(attemptIds, ID_BATCH)) {

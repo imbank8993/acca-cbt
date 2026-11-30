@@ -90,6 +90,11 @@ export function ParticipantSummaryLine({ attempts, fallbackTotal }: { attempts: 
     </p>;
 }
 
+/** Nama kelas pada pengerjaan bisa gabungan ("XI A, XI B") bila siswa ditugaskan lewat dua kelas. */
+function inClass(row: { kelas_name?: string | null }, className: string): boolean {
+    return String(row.kelas_name || '').split(',').map(name => name.trim()).includes(className);
+}
+
 /**
  * Ruang kerja peserta yang sama untuk tampilan "Per ruang" dan "Per bank soal" ujian
  * ASAS/AM: satu baris tab (Peserta, Jawaban, Hasil, Analisis, Berita Acara), filter
@@ -189,6 +194,9 @@ export function ParticipantsWorkspace({
     const roomOptions = useMemo(() => showRoomFilter ? monitoringRoomOptions(attempts) : [], [attempts, showRoomFilter]);
     const room = effectiveRoomFilter(roomFilter, roomOptions);
     const klass = classOptions.includes(classFilter) ? classFilter : '';
+    // Kelas yang ikut ujian terfokus: export per kelas hanya berarti bila lebih dari satu.
+    const focusClasses = [...new Set(attempts.filter(row => row.exam_id === focusId)
+        .flatMap(row => String(row.kelas_name || '').split(',').map(name => name.trim()).filter(name => name && name !== '-')))];
     const query = search.trim().toLocaleLowerCase('id-ID');
     const scoped = attempts
         .filter(row => matchesRoomFilter(row, room))
@@ -239,10 +247,17 @@ export function ParticipantsWorkspace({
         setExportOpen(false);
         setBusy(true);
         try {
-            const [freshAttempts, freshAnalysis, timeZone] = await Promise.all([
-                getExamAttemptsAction(focusId), getExamAnswersForAnalysisAction(focusId), getSchoolTimeZone(),
+            // Kelas terpilih di filter: export hanya peserta kelas itu, dan analisis butir
+            // dihitung ulang untuk kelas itu (ujian yang ditugaskan ke beberapa kelas).
+            const exportClass = klass || undefined;
+            const [allAttempts, freshAnalysis, timeZone] = await Promise.all([
+                getExamAttemptsAction(focusId), getExamAnswersForAnalysisAction(focusId, [], exportClass), getSchoolTimeZone(),
             ]);
-            if (!freshAttempts.length) throw new Error('Data peserta belum tersedia. Muat ulang monitoring sebelum export.');
+            const freshAttempts = exportClass ? allAttempts.filter(row => inClass(row, exportClass)) : allAttempts;
+            if (!freshAttempts.length) throw new Error(exportClass
+                ? `Belum ada peserta kelas ${exportClass} pada ujian ini.`
+                : 'Data peserta belum tersedia. Muat ulang monitoring sebelum export.');
+            const exportExam = exportClass && focusExam ? { ...focusExam, title: `${focusExam.title} - ${exportClass}` } : focusExam;
             if (freshAttempts.some(a => a.status !== 'belum') && (freshAnalysis.questions.length || freshAttempts.some(a => (a.total_questions || 0) > 0)) && !freshAnalysis.detailed) {
                 throw new Error('Analisis rinci belum tersedia. Coba kembali setelah layanan penilaian tersedia.');
             }
@@ -250,11 +265,11 @@ export function ParticipantsWorkspace({
                 if (!freshAnalysis.detailed?.matrix?.length) throw new Error('Belum ada jawaban peserta yang dapat dianalisis.');
                 const { exportAnalysisToPdf } = await import('@/lib/export-analysis-pdf');
                 await exportAnalysisToPdf({
-                    exam: focusExam, attempts: freshAttempts, detailedAnalysis: freshAnalysis.detailed, timeZone,
+                    exam: exportExam, attempts: freshAttempts, detailedAnalysis: freshAnalysis.detailed, timeZone,
                     questions: freshAnalysis.questions, answers: freshAnalysis.answers, irt: freshAnalysis.irt ?? null,
                 }, format === 'pdf-soal' ? 'soal' : 'siswa');
             } else await exportDetailedAnalysisToExcel({
-                exam: focusExam, attempts: freshAttempts, analysis: [], detailedAnalysis: freshAnalysis.detailed, timeZone,
+                exam: exportExam, attempts: freshAttempts, analysis: [], detailedAnalysis: freshAnalysis.detailed, timeZone,
                 questions: freshAnalysis.questions, answers: freshAnalysis.answers, irt: freshAnalysis.irt ?? null,
             });
         } catch (exportError) {
@@ -460,6 +475,10 @@ export function ParticipantsWorkspace({
                             {busy ? 'Menyiapkan…' : 'Export'}
                         </Button>
                         {exportOpen && <div role="menu" aria-label="Export hasil" className="monitoring-export__menu absolute right-0 z-20 mt-1.5 w-72 overflow-hidden rounded-xl border border-slate-200 bg-white p-1 shadow-lg">
+                            <p className="border-b border-slate-100 px-3 pb-2 pt-1.5 text-[11px] text-slate-500">
+                                Cakupan: <strong className="font-semibold text-slate-700">{klass ? `Kelas ${klass}` : focusClasses.length > 1 ? `Semua kelas (${focusClasses.length})` : focusClasses[0] ? `Kelas ${focusClasses[0]}` : 'Semua peserta'}</strong>
+                                {!klass && focusClasses.length > 1 && <span className="mt-0.5 block">Pilih kelas pada filter untuk export satu kelas.</span>}
+                            </p>
                             {([['excel', 'Excel (data lengkap)', 'Rekap nilai, jawaban siswa, analisis butir, pengecoh, parameter IRT'],
                                 ['pdf-soal', 'PDF Analisis Soal', 'Ringkasan kelas, hasil per bentuk soal, materi, dan kualitas tiap soal'],
                                 ['pdf-siswa', 'PDF Laporan Siswa', 'Satu halaman per siswa untuk siswa dan orang tua']] as const)

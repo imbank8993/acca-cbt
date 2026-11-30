@@ -6,7 +6,13 @@ export async function GET(
     context: { params: Promise<{ examId: string }> },
 ) {
     const { examId } = await context.params;
-    const combineWith = request.nextUrl.searchParams.get('with');
-    const query = combineWith ? `?with=${encodeURIComponent(combineWith)}` : '';
+    // Hanya parameter yang dikenal yang diteruskan: ?with= (gabungan ujian per kelas)
+    // dan ?kelas= (analisis/export satu kelas).
+    const forwarded = new URLSearchParams();
+    for (const key of ['with', 'kelas']) {
+        const value = request.nextUrl.searchParams.get(key);
+        if (value) forwarded.set(key, value);
+    }
+    const query = forwarded.size ? `?${forwarded.toString()}` : '';
     return proxyGet(request, `/proctor/exams/${encodeURIComponent(examId)}/item-analysis${query}`);
 }

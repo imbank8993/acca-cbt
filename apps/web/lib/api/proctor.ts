@@ -878,10 +878,19 @@ export interface ItemAnalysis {
     incorrectPercentage: number;
 }
 
+function analysisQuery(combineWith: string[], className?: string): string {
+    const params = new URLSearchParams();
+    if (combineWith.length) params.set('with', combineWith.join(','));
+    if (className?.trim()) params.set('kelas', className.trim());
+    return params.size ? `?${params.toString()}` : '';
+}
+
 export async function getExamAnswersForAnalysisAction(
     examId: string,
     /** Ujian lain (per kelas) dari bank soal & folder yang sama untuk dianalisis bersama. */
     combineWith: string[] = [],
+    /** Hanya peserta kelas ini (export hasil per kelas). */
+    className?: string,
 ): Promise<{
     topicAnalysis?: TopicAnalysis;
     questions: QuestionRecord[];
@@ -900,7 +909,7 @@ export async function getExamAnswersForAnalysisAction(
         irt?: IrtCalibration | null;
         profil_sekolah?: ProfilSekolah | null;
     }>(
-        `/api/proctor/exams/${encodeURIComponent(examId)}/item-analysis${combineWith.length ? `?with=${combineWith.map(encodeURIComponent).join(',')}` : ''}`,
+        `/api/proctor/exams/${encodeURIComponent(examId)}/item-analysis${analysisQuery(combineWith, className)}`,
         { timeoutMs: 60_000 },
     );
     return res.success

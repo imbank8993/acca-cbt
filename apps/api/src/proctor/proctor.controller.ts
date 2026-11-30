@@ -436,12 +436,15 @@ export class ProctorController {
         @CurrentUser() user: AuthUser,
         @Param('examId', ParseUUIDPipe) examId: string,
         @Query('with') combineWith?: string,
+        @Query('kelas') className?: string,
     ) {
         // ?with=<id>,<id>: gabungkan ujian per kelas dari bank soal & folder yang sama.
         const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
         const ids = String(combineWith || '').split(',').map(id => id.trim()).filter(Boolean);
         if (ids.some(id => !uuid.test(id))) throw new BadRequestException('Daftar ujian gabungan tidak valid.');
-        return this.monitoring.getItemAnalysis(user, examId, ids);
+        // ?kelas=<nama>: hanya peserta satu kelas (export hasil per kelas).
+        if (className && className.length > 100) throw new BadRequestException('Nama kelas tidak valid.');
+        return this.monitoring.getItemAnalysis(user, examId, ids, className || undefined);
     }
 
     @Get('exams/:examId/submissions')
