@@ -105,3 +105,22 @@ test('migration adds the folder table and a same-school foreign key that blocks 
     assert.match(sql, /FOREIGN KEY \(exam_folder_id, organization_id\)\s+REFERENCES public\.cbt_exam_folders\(id, organization_id\) ON DELETE RESTRICT/);
     assert.match(sql, /cbt_exam_folders_client_request_unique/);
 });
+
+test('every exam folder endpoint the web app calls has a Next.js proxy route', () => {
+    // The web app reaches the API only through per-path route files; a missing
+    // file answers 404 even though the API endpoint exists.
+    const api = path.resolve(__dirname, '../../web/app/api/proctor');
+    const routes = [
+        ['exam-folders/route.ts', ['GET', 'POST'], "'/proctor/exam-folders'"],
+        ['exam-folders/[folderId]/route.ts', ['PATCH', 'DELETE'], '/proctor/exam-folders/${'],
+        ['exams/[examId]/folder/route.ts', ['PUT'], '/folder`'],
+    ];
+    for (const [file, methods, target] of routes) {
+        const source = fs.readFileSync(path.join(api, file), 'utf8');
+        for (const method of methods) assert.ok(source.includes(`export async function ${method}(`), `${file} ${method}`);
+        assert.ok(source.includes(target), `${file} meneruskan ke ${target}`);
+    }
+    const client = fs.readFileSync(path.resolve(__dirname, '../../web/lib/api/proctor.ts'), 'utf8');
+    assert.match(client, /'\/api\/proctor\/exam-folders'/);
+    assert.match(client, /\/api\/proctor\/exams\/\$\{encodeURIComponent\(examId\)\}\/folder/);
+});
