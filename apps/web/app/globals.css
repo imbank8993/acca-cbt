@@ -1903,6 +1903,17 @@ html body .rich-content .katex-inline {
   margin-bottom: 0;
 }
 
+/* Judul, garis, dan kutipan: sama dengan gaya editor soal/stimulus
+   (TipTapEditorCore, .ProseMirror h1–h3/hr/blockquote). Tanpa ini reset
+   Tailwind membuat judul tampil seperti teks biasa di pratinjau dan di
+   layar siswa. Warna mengikuti teks agar mode gelap tetap terbaca. */
+.latex-renderer h1 { font-size: 1.5rem; font-weight: 700; line-height: 1.35; margin: 1.25rem 0 0.5rem; }
+.latex-renderer h2 { font-size: 1.25rem; font-weight: 700; line-height: 1.4; margin: 1rem 0 0.5rem; }
+.latex-renderer h3 { font-size: 1.1rem; font-weight: 700; line-height: 1.45; margin: 0.75rem 0 0.35rem; }
+.latex-renderer :is(h1, h2, h3):first-child { margin-top: 0; }
+.latex-renderer hr { border: none; border-top: 2px dashed #cbd5e1; margin: 1.25rem 0; }
+.latex-renderer blockquote { border-left: 3px solid #3083FF; padding-left: 1rem; margin: 0.75rem 0; font-style: italic; }
+
 .latex-renderer br {
   display: block;
   content: "";
