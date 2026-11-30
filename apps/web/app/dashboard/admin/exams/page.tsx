@@ -9,6 +9,8 @@ import { CreateExamModal } from '@/components/exams/CreateExamModal';
 import { DeleteExamModal } from '@/components/exams/DeleteExamModal';
 import { alertDialog, confirmDialog, showError } from '@/lib/confirm-dialog';
 import { Spinner } from '@/app/components/ui/Spinner';
+import { ExamFolderCards, ExamFolderDialog, ExamFolderHeader, MoveExamFolderDialog, canUseExamFolder, useExamFolders } from '@/app/components/ExamFolders';
+import type { ExamFolder } from '@/lib/api/proctor';
 import { GradientStatCard, type GradientTone } from '@/app/components/ui/GradientStatCard';
 import { LIST_PAGE_SIZE, ListPagination } from '@/app/components/ui/list-pagination';
 import { FilterActions, FilterSearch, FilterSelect, FilterToolbar } from '@/app/components/ui/filtertoolbar';
@@ -33,7 +35,7 @@ import { formatSchoolDateTime } from '@/lib/school-time';
 import { useSchoolTimeZone } from '@/lib/useSchoolTimeZone';
 import { REFRESH_INTERVAL,useAutoRefresh } from '@/lib/useAutoRefresh';
 import { useMemoryState } from '@/lib/useMemoryState';
-import { AlertCircle, Archive, BookOpen, Calendar, CheckCircle2, ClipboardCheck, Clock, Edit3, Eye, EyeOff, FileText, FolderOpen, Globe, GlobeLock, Loader2, Lock, Settings, Trash2, Unlock, Users, Zap, User } from 'lucide-react';
+import { AlertCircle, Archive, BookOpen, Calendar, CheckCircle2, ClipboardCheck, Clock, Edit3, Eye, EyeOff, FileText, FolderOpen, Globe, GlobeLock, Loader2, Lock, Settings, Trash2, Unlock, Users, Zap, User, Folder, FolderInput, FolderPlus } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import React,{ useCallback,useEffect,useMemo,useState } from 'react';
 import type { LucideIcon } from 'lucide-react';
@@ -86,6 +88,12 @@ const ExamsPage = () => {
     const [isEditModalOpen, setIsEditModalOpen] = useState(false);
     const [isAssignModalOpen, setIsAssignModalOpen] = useState(false);
     const [selectedExam, setSelectedExam] = useState<OrganizationExam | null>(null);
+    // Folder ujian biasa: pengelompokan saja (lihat app/components/ExamFolders).
+    const { folders: examFolders, reload: reloadExamFolders } = useExamFolders();
+    const [openFolderId, setOpenFolderId] = useState<string | null>(null);
+    const [folderDialog, setFolderDialog] = useState<{ folder: ExamFolder | null } | null>(null);
+    const [folderMoveExam, setFolderMoveExam] = useState<OrganizationExam | null>(null);
+    const openFolder = examFolders.find(folder => folder.id === openFolderId) ?? null;
     const [examToDelete, setExamToDelete] = useState<OrganizationExam | null>(null);
     const [periodToEdit, setPeriodToEdit] = useState<PASPeriod | null>(null);
 
@@ -283,13 +291,21 @@ const ExamsPage = () => {
         });
     };
 
+    // Tampilan utama menyembunyikan isi folder (tampil sebagai kartu folder);
+    // saat mencari atau menyaring jenis, semua ujian yang cocok ikut tampil.
+    const examSearch = searchQuery.trim().toLowerCase();
     const filteredExams = sortExams(
         filterByTab(exams).filter(e =>
-            e.title?.toLowerCase().includes(searchQuery.toLowerCase())
+            e.title?.toLowerCase().includes(examSearch) &&
+            (openFolder
+                ? e.exam_folder_id === openFolder.id
+                : Boolean(examSearch) || typeFilter !== 'all' || !e.exam_folder_id || !examFolders.some(folder => folder.id === e.exam_folder_id))
         )
     );
+    const folderCards = examFolders.filter(folder => !examSearch || folder.name.toLowerCase().includes(examSearch));
+    const refreshExamsAndFolders = async () => { await Promise.all([loadData(), reloadExamFolders()]); };
 
-    const filteredPasFolders = typeFilter === 'all'
+    const filteredPasFolders = typeFilter === 'all' && !openFolder
         ? pasPeriods.filter(p =>
             matchesPasPeriodTab(p, activeTab) &&
             p.name?.toLowerCase().includes(searchQuery.toLowerCase())
@@ -301,7 +317,7 @@ const ExamsPage = () => {
     useEffect(() => {
         const timer = window.setTimeout(() => setCurrentPage(1), 0);
         return () => window.clearTimeout(timer);
-    }, [activeTab, searchQuery, typeFilter, sortBy]);
+    }, [activeTab, searchQuery, typeFilter, sortBy, openFolderId]);
     const listItemCount = filteredPasFolders.length + filteredExams.length;
     const listPage = Math.min(currentPage, Math.max(1, Math.ceil(listItemCount / LIST_PAGE_SIZE)));
     const listStart = (listPage - 1) * LIST_PAGE_SIZE;
@@ -416,6 +432,9 @@ const ExamsPage = () => {
                         />
 
                         <FilterActions>
+                            <Button variant="outline" leftIcon={<FolderPlus size={16} />} onClick={() => setFolderDialog({ folder: null })}>
+                                Folder
+                            </Button>
                             <Button
                                 variant="primary"
                                 icon="add"
@@ -434,6 +453,13 @@ const ExamsPage = () => {
                     <ProctorPASPage key={typeFilter} activeTab={activeTab} typeFilter={typeFilter} onTypeFilterChange={setTypeFilter} />
                 </div>
             )}
+
+            {/* Folder ujian biasa */}
+            {!isFolderExamCategory(typeFilter) && !isLoading && (openFolder
+                ? <ExamFolderHeader folder={openFolder} examCount={filteredExams.length} onBack={() => setOpenFolderId(null)}
+                    onEdit={() => setFolderDialog({ folder: openFolder })} />
+                : typeFilter === 'all' && <ExamFolderCards folders={folderCards} onOpen={folder => setOpenFolderId(folder.id)}
+                    onEdit={folder => setFolderDialog({ folder })} onChanged={reloadExamFolders} />)}
 
             {/* Exam List */}
             {!isFolderExamCategory(typeFilter) && (
@@ -612,6 +638,11 @@ const ExamsPage = () => {
                                                 <h3 className="min-w-0 truncate font-bold text-slate-800 text-sm sm:text-base leading-tight" title={exam.title}>{exam.title}</h3>
                                             </div>
                                             <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
+                                                {!openFolder && exam.examFolderName && <button type="button" onClick={() => setOpenFolderId(exam.exam_folder_id ?? null)}
+                                                    className="flex min-w-0 items-center gap-1 font-medium text-amber-700 hover:underline" title={'Buka folder ' + exam.examFolderName}>
+                                                    <Folder size={12} className="shrink-0" aria-hidden="true" />
+                                                    <span className="truncate">{exam.examFolderName}</span>
+                                                </button>}
                                                 {exam.creatorName && <span className="flex min-w-0 items-center gap-1" title={'Dibuat oleh ' + exam.creatorName}>
                                                     <User size={12} className="shrink-0 text-slate-400" aria-label="Pembuat" />
                                                     <span className="truncate font-medium text-slate-600">{exam.creatorName}</span>
@@ -652,6 +683,7 @@ const ExamsPage = () => {
                                     onEdit={() => openEdit(exam)} onAssign={() => openAssign(exam)}
                                     onArchive={() => void handleArchiveExam(exam)} onDelete={() => void handleDeleteExam(exam)}
                                     onReview={() => router.push('/dashboard/admin/assignments/' + exam.id)}
+                                    onMoveFolder={canUseExamFolder(exam) ? () => setFolderMoveExam(exam) : undefined}
                                     onChanged={() => void loadData()}
                                 />
                                 <div className="hidden sm:block lg:shrink-0">
@@ -726,6 +758,21 @@ const ExamsPage = () => {
                                         <Users size={14} />
                                     </button>
 
+                                    {/* Folder */}
+                                    {canUseExamFolder(exam) && (
+                                        <button
+                                            disabled={exam.canManage !== true}
+                                            onClick={() => setFolderMoveExam(exam)}
+                                            className={`p-2 rounded-lg transition-all border ${exam.examFolderName
+                                                ? 'text-amber-600 border-amber-200 hover:bg-amber-50'
+                                                : 'text-slate-400 hover:text-amber-600 hover:bg-amber-50 border-slate-200 hover:border-amber-200'}`}
+                                            title={exam.examFolderName ? `Folder: ${exam.examFolderName}` : 'Pindahkan ke folder'}
+                                            aria-label="Pindahkan ke folder"
+                                        >
+                                            <FolderInput size={14} />
+                                        </button>
+                                    )}
+
                                     {/* Delete */}
                                     <button
                                         disabled={exam.canManage !== true}
@@ -755,10 +802,16 @@ const ExamsPage = () => {
             ))}
 
             {/* ─────────────── CREATE MODAL ─────────────── */}
+            <ExamFolderDialog open={Boolean(folderDialog)} folder={folderDialog?.folder} onClose={() => setFolderDialog(null)}
+                onSaved={async id => { await reloadExamFolders(); if (!folderDialog?.folder) setOpenFolderId(id); }} />
+            <MoveExamFolderDialog exam={folderMoveExam} folders={examFolders} onClose={() => setFolderMoveExam(null)}
+                onMoved={refreshExamsAndFolders} onCreateFolder={() => setFolderDialog({ folder: null })} />
+
             <CreateExamModal
                 isOpen={isAddModalOpen}
                 onClose={() => setIsAddModalOpen(false)}
-                onSuccess={loadData}
+                onSuccess={refreshExamsAndFolders}
+                examFolderId={openFolder?.id}
                 publishedBanks={publishedBanks}
                 classes={classes}
                 classStudents={classStudents}

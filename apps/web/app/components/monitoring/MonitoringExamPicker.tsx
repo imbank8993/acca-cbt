@@ -12,6 +12,9 @@ import { useSchoolTimeZone } from '@/lib/useSchoolTimeZone';
 import './monitoring-exam-picker.css';
 
 const OTHER_EXAMS = '__other__';
+/** Kelompok folder ujian biasa (bukan ASAS/AM): isinya ujian biasa, dipilih per ujian. */
+const EXAM_FOLDER_PREFIX = 'exam-folder:';
+const isExamGroup = (group: string) => group === OTHER_EXAMS || group.startsWith(EXAM_FOLDER_PREFIX);
 type ExamPhase = 'active' | 'upcoming' | 'done';
 const PHASE_LABELS: Record<ExamPhase, string> = { active: 'Sedang berlangsung', upcoming: 'Akan datang', done: 'Selesai' };
 
@@ -64,7 +67,9 @@ export default function MonitoringExamPicker({ exams, now, value, onChange, hide
     const detailsRef = useRef<HTMLDivElement>(null);
     const visible = sortMonitoringExams(exams, now);
     const selected = exams.find(exam => exam.id === value);
-    const groupOf = (exam: OrganizationExam) => folderPeriodId(exam) || OTHER_EXAMS;
+    const groupOf = (exam: OrganizationExam) => folderPeriodId(exam)
+        || (exam.exam_folder_id && exam.examFolderName ? EXAM_FOLDER_PREFIX + exam.exam_folder_id : '')
+        || OTHER_EXAMS;
     const activeGroup = selected ? groupOf(selected) : '';
 
     // Tingkat 1: satu pilihan per folder (yang berlangsung lebih dulu), lalu "Ujian lainnya".
@@ -73,12 +78,13 @@ export default function MonitoringExamPicker({ exams, now, value, onChange, hide
         const id = groupOf(exam);
         const existing = groups.find(group => group.value === id);
         if (existing) { existing.active ||= isMonitoringExamActive(exam, now); continue; }
-        groups.push({ value: id, label: id === OTHER_EXAMS ? 'Ujian lainnya' : monitoringFolderName(exam), active: isMonitoringExamActive(exam, now) });
+        groups.push({ value: id, label: id === OTHER_EXAMS ? 'Ujian lainnya' : id.startsWith(EXAM_FOLDER_PREFIX) ? `Folder: ${exam.examFolderName}` : monitoringFolderName(exam),
+            active: isMonitoringExamActive(exam, now) });
     }
     groups.sort((a, b) => Number(a.value === OTHER_EXAMS) - Number(b.value === OTHER_EXAMS));
 
     // Tingkat 2: anggota kelompok terpilih, dikelompokkan menurut status.
-    const members = activeGroup && !(folderLevel && activeGroup !== OTHER_EXAMS) ? visible.filter(exam => groupOf(exam) === activeGroup) : [];
+    const members = activeGroup && !(folderLevel && !isExamGroup(activeGroup)) ? visible.filter(exam => groupOf(exam) === activeGroup) : [];
     const phases = (['active', 'upcoming', 'done'] as const).map(phase => ({ phase, items: members.filter(exam => examPhase(exam, now) === phase) }))
         .filter(group => group.items.length);
 
@@ -148,9 +154,9 @@ export default function MonitoringExamPicker({ exams, now, value, onChange, hide
                 {groups.map(group => <option key={group.value} value={group.value}>{group.active ? `● ${group.label}` : group.label}</option>)}
             </InlineSelect>
             {/* Bisa diketik untuk mencari: satu asesmen bisa berisi puluhan mapel/kelas. */}
-            {showMembers && <SearchableSelect ariaLabel={activeGroup === OTHER_EXAMS ? 'Ujian' : 'Mata pelajaran dan kelas'}
+            {showMembers && <SearchableSelect ariaLabel={isExamGroup(activeGroup) ? 'Ujian' : 'Mata pelajaran dan kelas'}
                 className="monitoring-exam-picker__tier monitoring-exam-picker__tier--grow monitoring-exam-picker__search"
-                placeholder={activeGroup === OTHER_EXAMS ? 'Pilih ujian' : 'Pilih mata pelajaran dan kelas'}
+                placeholder={isExamGroup(activeGroup) ? 'Pilih ujian' : 'Pilih mata pelajaran dan kelas'}
                 searchPlaceholder="Ketik mapel, nama ujian, atau kelas…" portal keepHighlightedVisible
                 value={value} onChange={next => { if (next != null && next !== '') choose(String(next)); }}
                 options={phases.flatMap(group => group.items.map(exam => ({

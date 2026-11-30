@@ -64,6 +64,8 @@ export interface CreateExamModalProps {
     classStudents?: Record<string, ClassStudent[]>;
     role?: 'admin' | 'guru' | 'proktor';
     organization?: ProctorOrganization | null;
+    /** Folder ujian biasa yang sedang dibuka: ujian baru langsung masuk ke sana. */
+    examFolderId?: string;
 }
 
 interface ExamFormData {
@@ -148,6 +150,7 @@ export const CreateExamModal: React.FC<CreateExamModalProps> = ({
     classes,
     classStudents = {},
     role = 'admin',
+    examFolderId,
 }) => {
     const router = useRouter();
     const isEdit = Boolean(exam);
@@ -562,6 +565,7 @@ export const CreateExamModal: React.FC<CreateExamModalProps> = ({
                 const result = await createExamAction({
                     ...payload,
                     questionBankId: skipBankValidation ? undefined : formData.bankId,
+                    ...(examFolderId ? { examFolderId } : {}),
                 });
                 if (!result.success) {
                     setError(result.error || 'Gagal membuat ujian.');

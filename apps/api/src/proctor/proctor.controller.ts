@@ -36,6 +36,7 @@ import {
     FinishAttemptDto,
     GradeAssignmentDto,
     ImportClassesDto,
+    MoveExamFolderDto,
     PublishExamDto,
     RecentLoginsQueryDto,
     SetExamScreenShareExceptionDto,
@@ -43,6 +44,8 @@ import {
     UpdateExamDto,
 } from './dto/proctor.dto';
 import { ExamAdminService } from './exam-admin.service';
+import { ExamFoldersService } from './exam-folders.service';
+import { CreateFolderDto, SaveFolderDto } from '../questions/dto/questions.dto';
 import { ExamCancellationService } from './exam-cancellation.service';
 import { ExamMonitoringService } from './exam-monitoring.service';
 import { ProctorService } from './proctor.service';
@@ -70,6 +73,7 @@ export class ProctorController {
         private readonly authz: AuthorizationService,
         private readonly settings: SettingsService,
         private readonly cancellation: ExamCancellationService,
+        private readonly examFolders: ExamFoldersService,
     ) {}
 
     // ── Organisasi & identitas ───────────────────────────────────────────────
@@ -273,6 +277,38 @@ export class ProctorController {
         @CurrentSchoolId() organizationId: string,
     ) {
         return { exams: await this.exams.list(user, organizationId) };
+    }
+
+    // ── Folder ujian biasa (hanya pengelompokan) ─────────────────────────────
+
+    @Get('exam-folders')
+    @ApiOperation({ summary: 'Folder ujian biasa yang terlihat oleh pengguna' })
+    async listExamFolders(@CurrentUser() user: AuthUser, @CurrentSchoolId() organizationId: string) {
+        return { folders: await this.examFolders.list(user, organizationId) };
+    }
+
+    @Post('exam-folders')
+    @ApiOperation({ summary: 'Buat folder ujian (pribadi kecuali isPublic)' })
+    createExamFolder(@CurrentUser() user: AuthUser, @CurrentSchoolId() organizationId: string, @Body() dto: CreateFolderDto) {
+        return this.examFolders.create(user, organizationId, dto.name, dto.clientRequestId, dto.isPublic === true);
+    }
+
+    @Patch('exam-folders/:folderId')
+    @ApiOperation({ summary: 'Ganti nama atau status publik folder ujian (pembuat/Admin)' })
+    updateExamFolder(@CurrentUser() user: AuthUser, @Param('folderId', ParseUUIDPipe) folderId: string, @Body() dto: SaveFolderDto) {
+        return this.examFolders.update(user, folderId, { name: dto.name, isPublic: dto.isPublic });
+    }
+
+    @Delete('exam-folders/:folderId')
+    @ApiOperation({ summary: 'Hapus folder ujian yang kosong (pembuat/Admin)' })
+    removeExamFolder(@CurrentUser() user: AuthUser, @Param('folderId', ParseUUIDPipe) folderId: string) {
+        return this.examFolders.remove(user, folderId);
+    }
+
+    @Put('exams/:examId/folder')
+    @ApiOperation({ summary: 'Masukkan ujian ke folder ujian, atau keluarkan (folderId null)' })
+    moveExamToFolder(@CurrentUser() user: AuthUser, @Param('examId', ParseUUIDPipe) examId: string, @Body() dto: MoveExamFolderDto) {
+        return this.examFolders.moveExam(user, examId, dto.folderId ?? null);
     }
 
     @Post('exams')

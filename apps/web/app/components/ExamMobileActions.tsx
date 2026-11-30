@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import type { OrganizationExam } from '@/lib/api/proctor';
-import { Activity, Archive, CloudUpload, CloudOff, FileText, MoreHorizontal, Settings, Trash2, Unlock, Users } from 'lucide-react';
+import { Activity, Archive, CloudUpload, CloudOff, FileText, FolderInput, MoreHorizontal, Settings, Trash2, Unlock, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Modal, ModalBody } from '@/components/ui/modal';
 import { CollaborationButton } from './CollaborationButton';
@@ -19,9 +19,11 @@ interface ExamMobileActionsProps {
     onDelete: () => void;
     onReview: () => void;
     onChanged: () => void;
+    /** Pindahkan ke folder ujian biasa; tidak diisi untuk ujian ASAS/AM. */
+    onMoveFolder?: () => void;
 }
 
-export function ExamMobileActions({ exam, busy, canPublish, onPublish, onMonitor, onEdit, onAssign, onArchive, onDelete, onReview, onChanged }: ExamMobileActionsProps) {
+export function ExamMobileActions({ exam, busy, canPublish, onPublish, onMonitor, onEdit, onAssign, onArchive, onDelete, onReview, onChanged, onMoveFolder }: ExamMobileActionsProps) {
     const [open, setOpen] = useState(false);
     const act = (callback: () => void) => { setOpen(false); callback(); };
     const canShare = exam.canShare || exam.collaborationPermission;
@@ -44,6 +46,7 @@ export function ExamMobileActions({ exam, busy, canPublish, onPublish, onMonitor
                 <div className="flex flex-col gap-2">
                     <Button type="button" variant="outline" leftIcon={<Settings size={16} />} disabled={!exam.canManage} onClick={() => act(onEdit)}>Pengaturan</Button>
                     <Button type="button" variant="outline" leftIcon={<Users size={16} />} disabled={!exam.canManage} onClick={() => act(onAssign)}>Peserta dan penugasan</Button>
+                    {onMoveFolder && <Button type="button" variant="outline" leftIcon={<FolderInput size={16} />} disabled={!exam.canManage} onClick={() => act(onMoveFolder)}>Pindahkan ke folder</Button>}
                     {exam.canManage && exam.exam_type === 'assignment' && <Button type="button" variant="outline" leftIcon={<FileText size={16} />} onClick={() => act(onReview)}>Review tugas</Button>}
                     <Button type="button" variant="outline" leftIcon={exam.status === 'archived' ? <Unlock size={16} /> : <Archive size={16} />} disabled={!exam.canManage} onClick={() => act(onArchive)}>{exam.status === 'archived' ? 'Pulihkan sebagai draf' : 'Arsipkan'}</Button>
                     <Button type="button" variant="danger" leftIcon={<Trash2 size={16} />} disabled={!exam.canDelete} onClick={() => act(onDelete)}>Hapus</Button>

@@ -146,6 +146,9 @@ export interface OrganizationExam {
     updated_at?: string;
     creatorName?: string | null;
     examCreatorName?: string | null;
+    /** Folder ujian biasa (pengelompokan saja); null bila tidak berfolder atau folder tidak terlihat. */
+    exam_folder_id?: string | null;
+    examFolderName?: string | null;
     questionCreatorNames?: string[];
     metadata?: {
         show_answer_keys?: boolean;
@@ -586,9 +589,50 @@ export interface ExamInput {
 }
 
 export function createExamAction(
-    data: ExamInput & { subjectId?: string; questionBankId?: string },
+    data: ExamInput & { subjectId?: string; questionBankId?: string; examFolderId?: string },
 ) {
     return apiCreate<{ id: string }>('/api/proctor/exams', data);
+}
+
+// ── Folder ujian biasa ───────────────────────────────────────────────────────
+// Hanya pengelompokan (tanpa jadwal/ruang seperti ASAS/AM). Pribadi secara
+// bawaan; pembuat dapat menandainya publik agar terlihat staf lain.
+
+export interface ExamFolder {
+    id: string;
+    name: string;
+    is_public: boolean;
+    created_by?: string | null;
+    creator_name?: string | null;
+    isOwner?: boolean;
+    /** Ganti nama, ubah status publik, dan hapus: pembuat atau Admin. */
+    canManage?: boolean;
+    /** Pembuat/Admin dan folder yang benar-benar kosong. */
+    canDelete?: boolean;
+    /** Semua ujian di folder, termasuk yang tidak terlihat oleh pengguna ini. */
+    examCount?: number;
+}
+
+export async function listExamFolders(): Promise<ExamFolder[]> {
+    const res = await apiGet<{ folders: ExamFolder[] }>('/api/proctor/exam-folders');
+    return res.success ? res.folders : [];
+}
+
+export function createExamFolder(name: string, isPublic = false) {
+    return apiCreate<{ id: string }>('/api/proctor/exam-folders', { name, isPublic });
+}
+
+export function updateExamFolder(folderId: string, name: string, isPublic?: boolean) {
+    return apiSend<{ id: string }>(`/api/proctor/exam-folders/${encodeURIComponent(folderId)}`, { name, isPublic }, 'PATCH');
+}
+
+export function deleteExamFolder(folderId: string) {
+    return apiSend<{ id: string }>(`/api/proctor/exam-folders/${encodeURIComponent(folderId)}`, undefined, 'DELETE');
+}
+
+/** Masukkan ujian ke folder, atau keluarkan dengan `folderId` null. */
+export function moveExamToFolder(examId: string, folderId: string | null) {
+    return apiSend<{ id: string }>(`/api/proctor/exams/${encodeURIComponent(examId)}/folder`, { folderId }, 'PUT');
 }
 
 export function editExamAction(examId: string, data: ExamInput) {

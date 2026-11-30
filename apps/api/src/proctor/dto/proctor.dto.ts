@@ -186,6 +186,19 @@ export class CreateExamDto extends ExamFieldsDto {
     @IsOptional()
     @IsUUID('4', { message: 'questionBankId tidak valid' })
     questionBankId?: string;
+
+    @ApiPropertyOptional({ description: 'Folder ujian biasa tempat ujian baru diletakkan.' })
+    @IsOptional()
+    @IsUUID('4', { message: 'examFolderId tidak valid' })
+    examFolderId?: string;
+}
+
+/** Pindahkan ujian ke folder ujian biasa; null mengeluarkannya dari folder. */
+export class MoveExamFolderDto {
+    @ApiPropertyOptional({ nullable: true })
+    @IsOptional()
+    @IsUUID('4', { message: 'folderId tidak valid' })
+    folderId?: string | null;
 }
 
 export class UpdateExamDto extends ExamFieldsDto {

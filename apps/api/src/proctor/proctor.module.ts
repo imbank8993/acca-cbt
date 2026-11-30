@@ -4,6 +4,7 @@ import { SettingsModule } from '../settings/settings.module';
 import { ClassesService } from './classes.service';
 import { ExamAdminService } from './exam-admin.service';
 import { ExamCancellationService } from './exam-cancellation.service';
+import { ExamFoldersService } from './exam-folders.service';
 import { ExamMonitoringService } from './exam-monitoring.service';
 import { ProctorController } from './proctor.controller';
 import { ProctorService } from './proctor.service';
@@ -15,7 +16,7 @@ import { ProctorService } from './proctor.service';
 @Module({
     imports: [GradingModule, SettingsModule],
     controllers: [ProctorController],
-    providers: [ProctorService, ClassesService, ExamAdminService, ExamMonitoringService, ExamCancellationService],
-    exports: [ProctorService, ClassesService, ExamAdminService, ExamMonitoringService],
+    providers: [ProctorService, ClassesService, ExamAdminService, ExamMonitoringService, ExamCancellationService, ExamFoldersService],
+    exports: [ProctorService, ClassesService, ExamAdminService, ExamMonitoringService, ExamFoldersService],
 })
 export class ProctorModule {}

@@ -23,6 +23,7 @@ import { assertPeriodExceptionsAvailable, examPasPeriods, type ScreenShareExcept
 import { COMPLEX_SCORING_RULE_KEY, examComplexScoringRule, MATCHING_SCORING_RULE_KEY, examMatchingScoringRule } from '../common/complex-scoring';
 import { ALLOWED_EXTENSIONS } from '../storage/storage.service';
 import type { CreateExamDto, UpdateExamDto } from './dto/proctor.dto';
+import { ExamFoldersService } from './exam-folders.service';
 
 /** Jenis ujian yang hanya boleh dibuat dan diubah Proktor/Admin. */
 
@@ -46,6 +47,8 @@ export class ExamAdminService {
         private readonly authz: AuthorizationService,
         private readonly roles: CbtRolesService,
         private readonly settings?: SettingsService,
+        // Opsional agar pemanggil lama (dan tes) yang membuat service ini tanpa folder tetap valid.
+        private readonly folders?: ExamFoldersService,
     ) {}
 
     /**
@@ -171,6 +174,11 @@ export class ExamAdminService {
         }
 
         const counts = await collaboratorCounts(this.db, 'exam', exams.map(exam => exam.id));
+        // Nama folder ujian biasa, hanya bila foldernya boleh dilihat pemanggil
+        // (folder pribadi orang lain tidak dibocorkan lewat daftar ujian).
+        const examFolderNames = this.folders
+            ? await this.folders.visibleNames(user, organizationId, exams.map(exam => exam.exam_folder_id).filter(Boolean))
+            : new Map<string, string>();
         // Reuse assignments for every exam instead of reloading room rosters per row.
         if (!elevated && !assignedStudents && exams.some(exam => isSemesterAssessmentExam(exam))) {
             assignedStudents = await assignedPasExamStudents(this.db, user.id, organizationId);
@@ -188,6 +196,8 @@ export class ExamAdminService {
             ...exam,
             isOwner: access.owner, canShare: access.canShare, canDelete: access.canDelete, collaborationPermission: access.grant?.permission || null,
             collaboratorCount: counts.get(exam.id) || 0,
+            exam_folder_id: exam.exam_folder_id && examFolderNames.has(exam.exam_folder_id) ? exam.exam_folder_id : null,
+            examFolderName: exam.exam_folder_id ? examFolderNames.get(exam.exam_folder_id) ?? null : null,
             // Ujian dari jadwal ASAS/ASAT/AM dibuat sistem (tanpa pembuat): tampilkan
             // jenis & kelasnya, bukan "Tidak diketahui".
             creatorName: creatorNames.get(exam.created_by) || semesterAssessmentSourceLabel(exam) || 'Tidak diketahui',
@@ -246,6 +256,11 @@ export class ExamAdminService {
             }
         }
 
+        if (dto.examFolderId) {
+            if (!this.folders) throw new BadRequestException('Folder ujian belum tersedia.');
+            await this.folders.assertUsable(user, dto.examFolderId, organizationId);
+        }
+
         const data = await insertIdempotently<{ id: string }>(this.db, {
             table: 'cbt_exams',
             organizationId,
@@ -270,6 +285,8 @@ export class ExamAdminService {
                 created_by: user.id,
                 scoring_type: dto.scoringType || 'classical',
                 metadata: this.buildMetadata(examType, dto, {}),
+                // Hanya ditulis bila dipilih: tanpa migrasi folder, kolom ini belum ada.
+                ...(dto.examFolderId ? { exam_folder_id: dto.examFolderId } : {}),
             },
         });
 
