@@ -26,6 +26,18 @@ function preprocessVideoEmbeds(html: string): string {
 
 
 // Combined renderer: LatexRenderer handles both math AND text with alignment
+/**
+ * Klik ulang pada pilihan yang sudah ditandai menghapus tanda itu, supaya siswa
+ * bisa membatalkan jawaban per pernyataan. Bila tidak ada pernyataan yang
+ * tersisa, jawaban menjadi kosong (soal kembali "belum dijawab").
+ */
+function toggleStatement(current: Record<string, string>, id: string, value: string): string {
+    const next = { ...current };
+    if (next[id] === value) delete next[id];
+    else next[id] = value;
+    return Object.keys(next).length ? JSON.stringify(next) : '';
+}
+
 export const QuestionContent = React.memo(({ content, className = '' }: { content: string; className?: string }) => {
     const [isClient, setIsClient] = useState(false);
     const containerRef = useRef<HTMLDivElement>(null);
@@ -508,7 +520,8 @@ export const QuestionRenderer = React.memo<QuestionRendererProps>(({
                                 data-wrong={showFeedback && isSelected && !isCorrect}
                                 className={`cbt-option-item flex items-start gap-2.5 p-2.5 sm:p-3 rounded-lg border ${borderClass} ${bgClass} cursor-pointer transition-all duration-150 hover:shadow-sm`}
                             >
-                                <input type="radio" className="hidden" checked={isSelected} disabled={showFeedback} onChange={() => onAnswerChange(opt.id)} />
+                                <input type="radio" className="hidden" checked={isSelected} disabled={showFeedback} onChange={() => onAnswerChange(opt.id)}
+                                    onClick={() => { if (isSelected && !showFeedback) onAnswerChange(''); }} />
                                 <div
                                     data-cbt-badge
                                     data-selected={isSelected}
@@ -580,10 +593,7 @@ export const QuestionRenderer = React.memo<QuestionRendererProps>(({
                                                 <button
                                                     type="button"
                                                     disabled={showFeedback}
-                                                    onClick={() => {
-                                                        const next = { ...studentAnswers, [opt.id]: 'benar' };
-                                                        onAnswerChange(JSON.stringify(next));
-                                                    }}
+                                                    onClick={() => onAnswerChange(toggleStatement(studentAnswers, opt.id, 'benar'))}
                                                     className={`flex-1 sm:flex-none px-3.5 sm:px-4 py-2 sm:py-1.5 rounded-lg text-[11px] sm:text-xs font-bold uppercase tracking-wider transition-all
                                                         ${currentVal === 'benar'
                                                             ? (showFeedback ? (isCorrectAnswer ? 'bg-emerald-500 text-white shadow-sm' : 'bg-rose-100 text-rose-700 border border-rose-300 dark:bg-rose-900/60 dark:text-rose-200 dark:border-rose-700 font-bold') : 'bg-emerald-500 text-white')
@@ -596,10 +606,7 @@ export const QuestionRenderer = React.memo<QuestionRendererProps>(({
                                                 <button
                                                     type="button"
                                                     disabled={showFeedback}
-                                                    onClick={() => {
-                                                        const next = { ...studentAnswers, [opt.id]: 'salah' };
-                                                        onAnswerChange(JSON.stringify(next));
-                                                    }}
+                                                    onClick={() => onAnswerChange(toggleStatement(studentAnswers, opt.id, 'salah'))}
                                                     className={`flex-1 sm:flex-none px-3.5 sm:px-4 py-2 sm:py-1.5 rounded-lg text-[11px] sm:text-xs font-bold uppercase tracking-wider transition-all
                                                         ${currentVal === 'salah'
                                                             ? (showFeedback ? (!isCorrectAnswer ? 'bg-rose-500 text-white shadow-sm' : 'bg-rose-100 text-rose-700 border border-rose-300 dark:bg-rose-900/60 dark:text-rose-200 dark:border-rose-700 font-bold') : 'bg-rose-500 text-white')
@@ -1044,7 +1051,7 @@ export const QuestionRenderer = React.memo<QuestionRendererProps>(({
                                                     <button
                                                         type="button"
                                                         disabled={showFeedback}
-                                                        onClick={() => onAnswerChange(String(val))}
+                                                        onClick={() => onAnswerChange(isSelected ? '' : String(val))}
                                                         className={`w-[28px] h-[28px] sm:w-[34px] sm:h-[34px] rounded-full border-[3px] flex items-center justify-center transition-all ${
                                                             isSelected 
                                                                 ? 'bg-primary border-primary text-white scale-110 shadow-lg shadow-primary/30' 
@@ -1100,7 +1107,8 @@ export const QuestionRenderer = React.memo<QuestionRendererProps>(({
                                     data-selected={isSelected}
                                     className={`cbt-option-item flex items-start gap-4 p-3 sm:p-4 rounded-xl border-2 ${borderClass} ${bgClass} cursor-pointer transition-all duration-150 hover:shadow-sm`}
                                 >
-                                    <input type="radio" className="hidden" checked={isSelected} disabled={showFeedback} onChange={() => onAnswerChange(opt.id)} />
+                                    <input type="radio" className="hidden" checked={isSelected} disabled={showFeedback} onChange={() => onAnswerChange(opt.id)}
+                                    onClick={() => { if (isSelected && !showFeedback) onAnswerChange(''); }} />
                                     <div className={`w-6 h-6 shrink-0 rounded border-2 flex items-center justify-center transition-colors ${boxClass}`}>
                                         {isSelected && (
                                             <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }}>
@@ -1143,10 +1151,7 @@ export const QuestionRenderer = React.memo<QuestionRendererProps>(({
                                                     <td className="px-4 py-3 align-middle text-center">
                                                         <button
                                                             disabled={showFeedback}
-                                                            onClick={() => {
-                                                                const next = { ...studentAnswers, [opt.id]: 'ya' };
-                                                                onAnswerChange(JSON.stringify(next));
-                                                            }}
+                                                            onClick={() => onAnswerChange(toggleStatement(studentAnswers, opt.id, 'ya'))}
                                                             className={`w-6 h-6 sm:w-7 sm:h-7 mx-auto rounded-full border-2 flex items-center justify-center transition-all ${
                                                                 currentVal === 'ya'
                                                                     ? 'bg-emerald-500 border-emerald-500 text-white shadow-sm'
@@ -1159,10 +1164,7 @@ export const QuestionRenderer = React.memo<QuestionRendererProps>(({
                                                     <td className="px-4 py-3 align-middle text-center">
                                                         <button
                                                             disabled={showFeedback}
-                                                            onClick={() => {
-                                                                const next = { ...studentAnswers, [opt.id]: 'tidak' };
-                                                                onAnswerChange(JSON.stringify(next));
-                                                            }}
+                                                            onClick={() => onAnswerChange(toggleStatement(studentAnswers, opt.id, 'tidak'))}
                                                             className={`w-6 h-6 sm:w-7 sm:h-7 mx-auto rounded-full border-2 flex items-center justify-center transition-all ${
                                                                 currentVal === 'tidak'
                                                                     ? 'bg-rose-500 border-rose-500 text-white shadow-sm'
@@ -1241,7 +1243,8 @@ export const QuestionRenderer = React.memo<QuestionRendererProps>(({
                                     data-selected={isSelected}
                                     className={`cbt-option-item flex items-start gap-3 p-3 rounded-md border ${borderClass} ${bgClass} cursor-pointer transition-all duration-150 hover:shadow-sm`}
                                 >
-                                    <input type="radio" className="hidden" checked={isSelected} disabled={showFeedback} onChange={() => onAnswerChange(opt.id)} />
+                                    <input type="radio" className="hidden" checked={isSelected} disabled={showFeedback} onChange={() => onAnswerChange(opt.id)}
+                                    onClick={() => { if (isSelected && !showFeedback) onAnswerChange(''); }} />
                                     <div
                                         data-cbt-badge
                                         data-selected={isSelected}
