@@ -149,7 +149,7 @@ jobs:
           script: |
             set -e
             echo "🚀 Menghubungkan ke VPS..."
-            TARGET_DIR="${{ secrets.VPS_APP_DIR || '/www/wwwroot/acca-cbt-new' }}"
+            TARGET_DIR="${{ secrets.VPS_APP_DIR || '/www/wwwroot/acca-cbt' }}"
             REPOSITORY_URL="https://github.com/$DEPLOY_REPOSITORY.git"
 
             # Also serialize remote scripts that outlive their Actions runner.

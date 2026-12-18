@@ -2,7 +2,7 @@
 # =============================================================================
 # Pindahkan gambar base64 di soal lama ke penyimpanan (Cloudflare R2)
 # =============================================================================
-# Jalankan di VPS dari folder proyek (mis. /www/wwwroot/acca-cbt-new):
+# Jalankan di VPS dari folder proyek (mis. /www/wwwroot/acca-cbt):
 #
 #   bash tools/vps/pindahkan-gambar-base64.sh cek               # hanya membaca
 #   bash tools/vps/pindahkan-gambar-base64.sh jalankan          # pindahkan (minta konfirmasi)

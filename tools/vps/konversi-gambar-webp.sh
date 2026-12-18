@@ -2,7 +2,7 @@
 # =============================================================================
 # Konversi gambar soal LAMA ke WebP (≤1600 px) dan ganti alamatnya di database
 # =============================================================================
-# Jalankan di VPS dari folder proyek (mis. /www/wwwroot/acca-cbt-new):
+# Jalankan di VPS dari folder proyek (mis. /www/wwwroot/acca-cbt):
 #
 #   bash tools/vps/konversi-gambar-webp.sh cek               # hanya membaca + perkiraan penghematan
 #   bash tools/vps/konversi-gambar-webp.sh jalankan          # konversi (minta konfirmasi)

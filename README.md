@@ -8,7 +8,7 @@ Next.js **sudah selesai** — tidak ada lagi server action, tidak ada lagi query
 database di `apps/web`, dan Supabase sudah dilepas sepenuhnya. Catatannya ada di
 [docs/MIGRASI_BACKEND.md](docs/MIGRASI_BACKEND.md).
 
-> **Tentang nama.** Folder repo ini `acca-cbt-new`, tetapi `acca-cbt` masih
+> **Tentang nama.** Repo dan folder ini bernama `acca-cbt` (dulu `acca-cbt-new`). Nama `acca-cbt` juga
 > muncul di tiga tempat yang berbeda artinya dan memang TIDAK ikut berubah:
 > `@acca-cbt/web`, `@acca-cbt/api`, `@acca-cbt/shared` adalah nama paket npm
 > workspace; `acca-cbt-monorepo` nama paket akar; `acca-cbt.icgowa.sch.id` adalah

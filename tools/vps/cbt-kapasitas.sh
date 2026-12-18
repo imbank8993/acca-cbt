@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # =============================================================================
-# CBT (acca-cbt-new / unelma-cbt) — cek, terapkan, dan pantau kapasitas submit serentak
+# CBT (acca-cbt / unelma) — cek, terapkan, dan pantau kapasitas submit serentak
 # =============================================================================
-# Jalankan di VPS dari folder proyek (mis. /www/wwwroot/acca-cbt-new atau /www/wwwroot/unelma-cbt):
+# Jalankan di VPS dari folder proyek (mis. /www/wwwroot/acca-cbt atau /www/wwwroot/unelma):
 #
 #   bash tools/vps/cbt-kapasitas.sh cek           # hanya membaca, tidak mengubah apa pun
 #   bash tools/vps/cbt-kapasitas.sh terapkan [N]  # atur DB_CONNECTION_LIMIT di .env lalu

@@ -26,8 +26,8 @@ Masuk ke terminal VPS via SSH, lalu jalankan:
 
 ```bash
 cd /www/wwwroot/
-git clone https://github.com/imbank8993/acca-cbt-new.git
-cd acca-cbt-new
+git clone https://github.com/imbank8993/acca-cbt.git
+cd acca-cbt
 ```
 
 ### B. Konfigurasi Lingkungan (`.env`)
@@ -105,7 +105,7 @@ Buka repositori Anda di GitHub -> **Settings** -> **Secrets and variables** -> *
 | `VPS_USERNAME` | `root` | Username SSH VPS |
 | `VPS_SSH_KEY` | *(Konten Private SSH Key)* | Private key dari pasangan kunci yang ada di VPS `~/.ssh/authorized_keys` |
 | `VPS_PORT` | `22` *(Opsional)* | Port SSH jika bukan port standar 22 |
-| `VPS_APP_DIR` | `/www/wwwroot/acca-cbt-new` | Path root proyek (sudah menjadi default) |
+| `VPS_APP_DIR` | `/www/wwwroot/acca-cbt` | Path root proyek (sudah menjadi default) |
 
 ### Alur Kerja CI/CD
 Setiap kali Anda menjalankan `git push origin master` (atau `main`):
@@ -118,7 +118,7 @@ Setiap kali Anda menjalankan `git push origin master` (atau `main`):
 2. **Tahap Build Image (Build Images Job)** — berjalan di server GitHub, **bukan di VPS**:
    - Membangun 4 image (`web`, `api`, `scoring`, `latex`) secara paralel dengan cache.
    - Menyimpannya di GitHub Container Registry (privat, mengikuti repo):
-     `ghcr.io/imbank8993/acca-cbt-new-<layanan>:<commit>` dan `:latest`.
+     `ghcr.io/imbank8993/acca-cbt-<layanan>:<commit>` dan `:latest`.
 3. **Tahap Deploy (Deploy Job)**:
    - Menghubungi VPS via SSH aman, `git fetch` & `git reset --hard` ke commit terbaru.
    - Login GHCR sementara dengan token job, `docker compose pull` image versi commit itu, lalu logout.
@@ -136,8 +136,8 @@ beberapa detik, jadi sebaiknya tetap tidak push saat ujian sedang ramai.
 
 ### Rollback ke versi sebelumnya (di VPS)
 ```bash
-cd /www/wwwroot/acca-cbt-new
-docker images | grep acca-cbt-new-api        # lihat tag commit yang tersedia
+cd /www/wwwroot/acca-cbt
+docker images | grep acca-cbt-api        # lihat tag commit yang tersedia
 CBT_IMAGE_TAG=<commit-sebelumnya> docker compose up -d --no-build
 ```
 
@@ -151,7 +151,7 @@ dipakai (bagian `build:` di `docker-compose.yml` dipertahankan). Ini memakan CPU
 
 ```bash
 # Masuk ke folder proyek
-cd /www/wwwroot/acca-cbt-new
+cd /www/wwwroot/acca-cbt
 
 # Melihat log langsung (live stream)
 docker compose logs -f
@@ -205,7 +205,7 @@ Rilis ini membuat penilaian submit berjalan paralel dan menambah pool koneksi Pr
 (`DB_CONNECTION_LIMIT`, bawaan 30). Setelah rilis ter-deploy, jalankan di VPS:
 
 ```bash
-cd /www/wwwroot/acca-cbt-new
+cd /www/wwwroot/acca-cbt
 bash tools/vps/cbt-kapasitas.sh cek        # hanya membaca: kode, PostgreSQL, pool, rekomendasi
 bash tools/vps/cbt-kapasitas.sh terapkan   # tulis DB_CONNECTION_LIMIT ke .env (dengan cadangan) lalu buat ulang cbt-api
 bash tools/vps/cbt-kapasitas.sh pantau     # pantauan langsung koneksi, lock, dan error saat ujian
@@ -221,7 +221,7 @@ ulang (sekitar 10–30 detik). Tidak ada migrasi database.
 Soal yang dulu diimpor dari Word bisa menyimpan gambar sebagai base64 di dalam teks soal. Data itu memperberat database, setiap pemuatan soal, dan setiap pengumpulan ujian. Impor baru sudah mengunggah gambar sebagai berkas; soal lama dipindahkan dengan:
 
 ```bash
-cd /www/wwwroot/acca-cbt-new
+cd /www/wwwroot/acca-cbt
 bash tools/vps/pindahkan-gambar-base64.sh cek        # hanya membaca: lokasi dan ukuran base64
 bash tools/vps/pindahkan-gambar-base64.sh jalankan   # unggah gambar, ganti dengan URL (minta konfirmasi)
 bash tools/vps/pindahkan-gambar-base64.sh pulihkan /var/backups/acca-cbt/gambar-base64-<waktu>.ndjson
@@ -248,7 +248,7 @@ psql "$DATABASE_URL_HOST" -f database/migrations/20261109_01_pas_screen_share_ex
 Gambar soal yang diunggah setelah rilis ini otomatis diperkecil (maks. 1600 px) dan disimpan sebagai WebP. Gambar JPG/PNG/BMP yang sudah ada dikonversi dengan:
 
 ```bash
-cd /www/wwwroot/acca-cbt-new
+cd /www/wwwroot/acca-cbt
 bash tools/vps/konversi-gambar-webp.sh cek        # hanya membaca: jumlah, ukuran, perkiraan penghematan
 bash tools/vps/konversi-gambar-webp.sh jalankan   # konversi + ganti alamat (minta konfirmasi)
 bash tools/vps/konversi-gambar-webp.sh pulihkan /var/backups/acca-cbt/konversi-webp-<waktu>.ndjson
@@ -297,7 +297,7 @@ Rilis ini mengurangi risiko satu VPS "down" saat ujian ramai:
 Setelah deploy (di luar jam ujian), jalankan pemeriksaan yang hanya membaca:
 
 ```bash
-cd /www/wwwroot/acca-cbt-new
+cd /www/wwwroot/acca-cbt
 bash tools/vps/cek-database.sh
 ```
 
